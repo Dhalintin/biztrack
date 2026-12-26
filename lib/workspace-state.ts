@@ -1,0 +1,2 @@
+import {financeOf} from './finance';import {publicTenant,today,Tenant,Session} from './model';
+export function scopedTenant(t:Tenant,s:Session){const out=publicTenant(t);if(s.role==='cashier'){delete out.workbookInfo;out.sales=out.sales.filter(v=>v.date===today());out.audit=[];out.users=[];out.finance={accounts:financeOf(t).accounts.map(a=>({...a,openingBalance:0,configured:false})),entries:[],reconciliations:[]};out.items=out.items.map(i=>({...i,cost:0}));out.sales=out.sales.map(v=>({...v,lines:v.lines.map(l=>({...l,cost:0}))}));}return out;}

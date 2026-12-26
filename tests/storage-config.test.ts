@@ -1,0 +1,5 @@
+import {test} from 'node:test';import assert from 'node:assert/strict';
+import {demoEnabled} from '../lib/auth';
+import {storageBackend} from '../lib/store';
+import {mongoStore} from '../lib/mongo-store';
+test('live mode requires MongoDB and never silently falls back to a demo file',async()=>{const before={MONGODB_URI:process.env.MONGODB_URI,DATABASE_URL:process.env.DATABASE_URL,DEMO_MODE:process.env.DEMO_MODE};try{delete process.env.MONGODB_URI;delete process.env.DATABASE_URL;process.env.DEMO_MODE='false';assert.throws(()=>storageBackend(),/MONGODB_URI/);process.env.DEMO_MODE='true';assert.equal(storageBackend(),'demo-file');process.env.MONGODB_URI='mongodb://127.0.0.1:1/test';assert.equal(storageBackend(),'mongodb');assert.equal(demoEnabled(),false);process.env.MONGODB_URI='mongodb://127.0.0.1/test?tlsInsecure=true';await assert.rejects(mongoStore(),/Unsafe/);delete process.env.MONGODB_URI;process.env.DATABASE_URL='legacy';assert.throws(()=>storageBackend(),/replaced/)}finally{for(const [k,v]of Object.entries(before)){if(v===undefined)delete process.env[k];else process.env[k]=v}}});

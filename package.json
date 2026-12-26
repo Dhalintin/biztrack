@@ -1,0 +1,44 @@
+{
+  "name": "biztrack",
+  "version": "1.0.0",
+  "private": true,
+  "scripts": {
+    "dev": "next dev --hostname 0.0.0.0",
+    "build": "next build",
+    "start": "next start --hostname 0.0.0.0",
+    "typecheck": "tsc --noEmit",
+    "test": "tsx --test tests/*.test.ts",
+    "postbuild": "node scripts/sanitize-build.mjs",
+    "db:check": "tsx scripts/check-mongodb.ts",
+    "db:migrate": "tsx scripts/migrate-mongodb.ts",
+    "db:migrate:apply": "tsx scripts/migrate-mongodb.ts --apply",
+    "test:mongodb": "tsx --test tests/mongodb.integration.ts tests/mongodb-demo.integration.ts",
+    "db:demo:preview": "tsx scripts/demo-mongodb.ts import",
+    "db:demo:import": "tsx scripts/demo-mongodb.ts import --apply",
+    "db:demo:status": "tsx scripts/demo-mongodb.ts status",
+    "db:demo:cleanup": "tsx scripts/demo-mongodb.ts cleanup",
+    "db:demo:cleanup:apply": "tsx scripts/demo-mongodb.ts cleanup --apply"
+  },
+  "dependencies": {
+    "fast-xml-parser": "^5.12.1",
+    "fflate": "^0.8.4",
+    "lucide-react": "^0.468.0",
+    "mongodb": "^7.10.1",
+    "next": "^15.5.0",
+    "react": "^19.1.0",
+    "react-dom": "^19.1.0",
+    "zod": "^4.6.7"
+  },
+  "devDependencies": {
+    "@types/node": "^22.0.0",
+    "@types/react": "^19.0.0",
+    "@types/react-dom": "^19.0.0",
+    "mongodb-memory-server": "^12.1.0",
+    "playwright-core": "^1.65.1",
+    "tsx": "^4.19.0",
+    "typescript": "^5.7.0"
+  },
+  "overrides": {
+    "postcss": "^8.5.23"
+  }
+}

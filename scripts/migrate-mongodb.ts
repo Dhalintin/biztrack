@@ -1,0 +1,9 @@
+import {readFile,mkdir,writeFile} from 'node:fs/promises';
+import path from 'node:path';
+import {createHash} from 'node:crypto';
+import {loadEnvConfig} from '@next/env';
+import {mongoStore} from '../lib/mongo-store';
+import {migrationSource,migrateTenants} from '../lib/mongo-migration';
+loadEnvConfig(process.cwd());
+async function run(){const args=process.argv.slice(2),index=args.indexOf('--source'),source=path.resolve(index>=0?args[index+1]:path.join(process.env.BIZTRACK_DATA_DIR||'.data','store.json')),apply=args.includes('--apply');if(!process.env.MONGODB_URI)throw new Error('Set MONGODB_URI in .env.local first.');const bytes=await readFile(source),tenants=migrationSource(JSON.parse(bytes.toString('utf8'))),db=await mongoStore();const preview=await migrateTenants(db,tenants,false);console.table(preview);if(!apply){console.log('Dry run only. No business records were imported. Run npm run db:migrate:apply after reviewing.');return}const backupDir=path.join(process.cwd(),'.data','migration-backups');await mkdir(backupDir,{recursive:true});const digest=createHash('sha256').update(bytes).digest('hex').slice(0,12),backup=path.join(backupDir,'store-'+digest+'.json');await writeFile(backup,bytes,{flag:'wx',mode:0o600}).catch(async e=>{if(e.code!=='EEXIST')throw e;if(!bytes.equals(await readFile(backup)))throw new Error('Backup conflict. Original data was not changed.');});console.table(await migrateTenants(db,tenants,true));console.log('Migration verified. Original JSON and its backup were preserved. Set DEMO_MODE=false before live use.');}
+run().catch(e=>{console.error((e as Error).message.replace(/mongodb(?:\+srv)?:\/\/\S+/gi,'[redacted MongoDB connection]'));process.exitCode=1}).finally(async()=>{const state=globalThis as any;if(state.biztrackMongo){const db=await state.biztrackMongo.promise.catch(()=>null);await db?.client.close()}});

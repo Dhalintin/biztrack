@@ -1,0 +1,5 @@
+import {test} from 'node:test';
+import assert from 'node:assert/strict';
+import {CustomerTicket,addTicketLine,setTicketQuantity,ticketProgress,ticketTotal} from '../lib/counter';
+const ticket=(id:string):CustomerTicket=>({id,label:id,customer:id,phone:'',note:'',date:'2026-12-18',method:'cash',accountId:'cash',partial:'',lines:[],minimized:false,createdAt:''});
+test('customer baskets are independent and service progress does not change money',()=>{let a=addTicketLine(ticket('A'),{id:'item',name:'Printing',price:20000}),b=addTicketLine(ticket('B'),{id:'item',name:'Printing',price:20000});b=addTicketLine(b,{id:'item',name:'Printing',price:20000});b.lines[0].readyQuantity=1;assert.equal(a.lines[0].quantity,1);assert.equal(ticketProgress(a),'In service');assert.equal(ticketProgress(b),'Partly ready');assert.equal(ticketTotal(b),40000);b=setTicketQuantity(b,'item',1);assert.equal(ticketProgress(b),'Ready');assert.equal(ticketTotal(a),20000);assert.equal(setTicketQuantity(a,'item',0).lines.length,0)});

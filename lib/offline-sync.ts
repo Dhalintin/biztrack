@@ -1,0 +1,3 @@
+import {optimistic,Cache} from './offline';import type {PublicTenant} from './model';
+export type SyncResult={id:string;ok:boolean;error?:string};
+export function acknowledge(c:Cache,results:SyncResult[],serverTenant?:PublicTenant):Cache{const known=new Set(c.queue.map(q=>q.id)),valid=results.filter(r=>known.has(r.id)),accepted=new Set(valid.filter(r=>r.ok).map(r=>r.id));if(serverTenant&&serverTenant.id!==c.tenant.id)throw new Error('Business changed during sync. Saved work was kept.');return {...c,tenant:serverTenant||optimistic(c.tenant,c.queue.filter(q=>accepted.has(q.id)),c.session),queue:c.queue.filter(q=>!accepted.has(q.id)).map(q=>{const r=valid.find(r=>r.id===q.id);return r&&!r.ok?{...q,error:r.error||'This change needs review'}:q})};}

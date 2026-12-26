@@ -1,0 +1,14 @@
+import {readJSON} from '@/lib/http';
+import {NextResponse} from 'next/server';
+import {createHash,timingSafeEqual} from 'node:crypto';
+import {session,checkOrigin,demoEnabled,setSession,verifyPassword} from '@/lib/auth';
+import {findTenantBySlug} from '@/lib/store';
+import {z} from 'zod';
+const attempts=new Map<string,{count:number;until:number}>();
+export async function POST(req:Request){let key='';try{checkOrigin(req);const data=z.object({business:z.string().max(100).optional(),email:z.string().max(200).optional(),password:z.string().max(128).optional(),demo:z.boolean().optional(),admin:z.boolean().optional()}).parse(await readJSON(req,16384));key=data.admin?'platform-admin':`${data.business?.trim().toLowerCase()}:${data.email?.trim().toLowerCase()}`;const a=attempts.get(key);if(a&&a.until>Date.now()&&a.count>=10)return NextResponse.json({error:'Too many attempts. Try again in 15 minutes.'},{status:429});
+ if(data.admin){const digest=(s:string)=>createHash('sha256').update(s).digest();if((process.env.ADMIN_EMAIL&&!timingSafeEqual(digest((data.email||'').trim().toLowerCase()),digest(process.env.ADMIN_EMAIL.trim().toLowerCase())))||!process.env.ADMIN_PASSWORD||!timingSafeEqual(digest(data.password||''),digest(process.env.ADMIN_PASSWORD)))throw new Error('Check the platform administrator email and password');await setSession({tenantId:'platform',userId:'platform-admin',name:'Platform administrator',role:'superadmin',expires:Date.now()+86400000});attempts.delete(key);return NextResponse.json({ok:true});}
+ const t=await findTenantBySlug(data.demo?'acme':data.business?.trim().toLowerCase()||'');const u=t?.active?(data.demo&&demoEnabled()?t.users[0]:t.users.find(u=>u.email===data.email?.trim().toLowerCase()&&u.active&&verifyPassword(data.password||'',u.passwordHash))):null;const found=t&&u?{t,u}:null;if(!found)throw new Error('Check your business ID, email and password');await setSession({tenantId:found.t.id,userId:found.u.id,name:found.u.name,role:found.u.role,expires:Date.now()+86400000});attempts.delete(key);return NextResponse.json({ok:true});
+ }catch(e){if(key){if(attempts.size>10000)for(const [k,v] of attempts)if(v.until<Date.now())attempts.delete(k);const a=attempts.get(key);attempts.set(key,{count:a&&a.until>Date.now()?a.count+1:1,until:a&&a.until>Date.now()?a.until:Date.now()+900000})}return NextResponse.json({error:e instanceof Error?e.message:'Sign in failed'},{status:401});}}
+export async function GET(){return NextResponse.json({session:await session(),demo:demoEnabled()},{headers:{'Cache-Control':'no-store'}})}
+export async function DELETE(req:Request){try{checkOrigin(req);await setSession({tenantId:'',userId:'',name:'',role:'cashier',expires:0});return NextResponse.json({ok:true})}catch{return NextResponse.json({error:'Invalid request'},{status:403})}}
+
