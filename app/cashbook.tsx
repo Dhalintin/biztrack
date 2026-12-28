@@ -1,5 +1,6 @@
 "use client";
 import { useState, FormEvent } from "react";
+import PayoutHistory from './payout-history';
 import WorkbookPanel from "./workbook-panel";
 import { cashbookWorkbook } from "@/lib/cashbook-export";
 import RevenueBC from "./revenue-bc";
@@ -55,16 +56,19 @@ export default function CashBook({
   onSave,
   onSalePayment,
   pendingCount,
+  onRefresh,
 }: {
   tenant: PublicTenant;
   session: Session;
   pendingCount: number;
+  onRefresh:()=>Promise<void>;
   onSave: (
     type: Operation["type"],
     p: Record<string, unknown>,
   ) => Promise<void>;
   onSalePayment: (s: Sale) => void;
 }) {
+  const [history,setHistory]=useState<LedgerEntry|null>(null);
   const [tab, setTab] = useState("Cash book"),
     [date, setDate] = useState(today()),
     [search, setSearch] = useState(""),
@@ -722,7 +726,7 @@ export default function CashBook({
                         <span>Still owing</span>
                         <b>{m(r.owing)}</b>
                       </div>
-                      {r.owing > 0 && (
+                      {r.entry?.kind==='payable'&&<button className="text-button" onClick={()=>setHistory(r.entry!)}>Payout history</button>}{r.owing > 0 && (
                         <button
                           className="button secondary"
                           onClick={() =>
@@ -763,7 +767,7 @@ export default function CashBook({
                           <td>{m(r.total)}</td>
                           <td className="amount-cell">{m(r.owing)}</td>
                           <td>
-                            {r.owing > 0 && (
+                            {r.entry?.kind==='payable'&&<button className="text-button" onClick={()=>setHistory(r.entry!)}>Payout history</button>}{r.owing > 0 && (
                               <button
                                 className="button secondary small"
                                 onClick={() =>
@@ -831,7 +835,7 @@ export default function CashBook({
                           <span>Still held</span>
                           <b>{m(entryBalance(e))}</b>
                         </div>
-                        {entryBalance(e) > 0 && (
+                        {<button className="text-button" onClick={()=>setHistory(e)}>Payout history</button>}{entryBalance(e) > 0 && (
                           <button
                             className="button secondary"
                             onClick={() =>
@@ -896,7 +900,7 @@ export default function CashBook({
                               : "—"}
                         </td>
                         <td>
-                          {["contribution", "monthly-contribution"].includes(
+                          {["contribution", "monthly-contribution", "payable"].includes(e.kind)&&<button className="text-button" onClick={()=>setHistory(e)}>Payout history</button>}{["contribution", "monthly-contribution"].includes(
                             e.kind,
                           ) &&
                             entryBalance(e) > 0 && (
@@ -943,6 +947,7 @@ export default function CashBook({
           )}
         </div>
       )}
+      {history&&<PayoutHistory entry={history} tenant={tenant} pendingCount={pendingCount} onClose={()=>setHistory(null)} onRefresh={onRefresh}/>}
       {dialog && (
         <FinanceForm
           dialog={dialog}

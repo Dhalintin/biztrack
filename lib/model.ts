@@ -19,7 +19,7 @@ export function publicTenant(t:Tenant):PublicTenant { const {processed,users,wor
 
 export type CashAccount={id:string;name:string;kind:'cash'|'bank';openingDate:string;openingBalance:number;configured:boolean;version:number};
 export type LedgerKind='agency'|'expense-agency'|'expense-business'|'receivable'|'payable'|'contribution'|'monthly-contribution'|'transfer'|'other-income'|'capital-in'|'capital-out';
-export type LedgerPayment={id:string;date:string;amount:number;accountId:string;by:string};
+export type LedgerPayment={id:string;date:string;amount:number;accountId:string;by:string;reversed?:boolean;adjustments?:{id:string;date:string;amount:number;by:string;reason:string;at:string;action:'update'|'reverse'}[]};
 export type LedgerEntry={id:string;kind:LedgerKind;date:string;createdAt:string;description:string;party:string;amount:number;accountId:string;otherAccountId?:string;direction?:'deposit'|'withdrawal';officeCharge:number;bankCharge:number;stampDuty:number;cashMovement:boolean;carryForward?:boolean;payments:LedgerPayment[];version:number;voided:boolean;staff:string};
 export type Reconciliation={id:string;date:string;counts:{accountId:string;amount:number}[];version:number;by:string;at:string};
 export type OpeningCorrection={accountId:string;date:string;amount:number;reason:string;version:number;by:string;at:string};

@@ -66,3 +66,11 @@ For the current installation steps, supported offline actions and connection req
 Customer tabs have a top-right close button. Empty tabs close immediately. Tabs containing unfinished items ask for confirmation; closing a held or background tab does not switch away from the current customer. Closing the last tab opens a fresh empty order. Confirmed removal is saved on the device.
 
 Business details and settings are in the company menu in the top navigation. Use the user-avatar menu for appearance and sign-out. The sidebar contains navigation, install and help actions; it no longer repeats business/account details.
+
+## Payout history, corrections and reversals
+
+In Cash Book → Contributions or Payables, choose **Payout history** beside the transaction. History shows original payments, effective amounts, accounts, staff, and dated corrections/reversals with reasons. It remains visible after full payment or reversal.
+
+Owners and managers can choose **Edit payout** or **Reverse payout**. Enter the corrected amount (for an edit), a reason, and your own sign-in password, then confirm. These actions require an online connection and all device changes to be synced. Passwords are sent only to the protected correction endpoint and are never placed in the offline queue or stored in payment history.
+
+The original payment is retained. Corrections post the difference today to the original payment account. Changing ₦2,000 to ₦200 records a ₦1,800 return to the account and restores ₦1,800 to the amount held/owed. Reversing the remaining ₦200 restores the rest. An increased payout deducts only the extra amount. Closed or imported past days stay unchanged; today must be open. Cash-book movements, balances and both section/full-template Excel payment sheets include the signed adjustments. Payouts cannot be deleted; reversed payouts remain in history and cannot be edited or reversed again.

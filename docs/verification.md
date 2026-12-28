@@ -112,3 +112,10 @@ TypeScript validation passed. All 25 targeted accounting/workbook tests and the 
 - Final production build completed successfully, including release sanitization of local data and environment files. Owned UI test server stopped after verification.
 
 - Restyled the customer-close dialog with padded content, an order summary, clear destructive styling and aligned responsive actions. Keep tab receives initial focus; Escape and cancellation preserve the order. Removed stacked logo/workspace padding and margins. Isolated Chrome checks passed at 320/390/1440px, including dialog bounds, action alignment, initial focus, cancellation and logo/menu spacing. Temporary preview cache was isolated from the normal development build.
+
+## Payout corrections and reversal history
+
+- Added payout history for contributions, monthly contributions and payables on desktop and mobile, including fully paid entries. Original payment values are immutable; dated signed adjustments update the effective payout, held/owed balance and account movements. Corrections do not rewrite closed-day history. Reversed payments remain visible and cannot be modified further.
+- Added a separate authenticated, role-scoped, password-verified correction endpoint with bounded request parsing, origin validation, attempt limiting, version conflict checks and idempotent request IDs. Passwords are not queued, persisted or included in audit records. Financial mutations remain transactional through the configured store. Existing entry cancellation refuses entries with any payment history.
+- Section Excel and original-template exports now include payment adjustment events. Unit checks cover 2000→200 refund1800, remaining200 reversal, increase deltas, overpayment rejection, wrong password, cashier denial, stale versions, closed days and retry idempotency. All 60 regression tests passed, including existing workbook export and revenue checks.
+- Isolated Chrome workflow passed history display, incorrect-password rejection, update and refreshed balances, 390px history layout, reversal and retained original records. Live Atlas records were untouched; temporary preview server stopped afterward.
