@@ -69,6 +69,7 @@ export default function CashBook({
   onSalePayment: (s: Sale) => void;
 }) {
   const [history,setHistory]=useState<LedgerEntry|null>(null);
+  function receiptHistory(r:{entry?:LedgerEntry;sale?:Sale}){if(r.entry)setHistory(r.entry);else if(r.sale){const v=r.sale;setHistory({id:v.id,kind:'receivable',date:v.date,createdAt:v.createdAt,description:'Credit sale',party:v.customer,amount:v.total,accountId:'cash',officeCharge:0,bankCharge:0,stampDuty:0,cashMovement:false,payments:v.payments.map(p=>({...p,amount:p.originalAmount??p.amount,accountId:p.accountId||(p.method==='cash'?'cash':'bank')})),version:v.version,voided:v.voided,staff:v.staff})}}
   const [tab, setTab] = useState("Cash book"),
     [date, setDate] = useState(today()),
     [search, setSearch] = useState(""),
@@ -726,7 +727,7 @@ export default function CashBook({
                         <span>Still owing</span>
                         <b>{m(r.owing)}</b>
                       </div>
-                      {r.entry?.kind==='payable'&&<button className="text-button" onClick={()=>setHistory(r.entry!)}>Payout history</button>}{r.owing > 0 && (
+                      {<button className="text-button" onClick={()=>receiptHistory(r)}>{tab==='Receivables'?'Payment history':'Payout history'}</button>}{r.owing > 0 && (
                         <button
                           className="button secondary"
                           onClick={() =>
@@ -767,7 +768,7 @@ export default function CashBook({
                           <td>{m(r.total)}</td>
                           <td className="amount-cell">{m(r.owing)}</td>
                           <td>
-                            {r.entry?.kind==='payable'&&<button className="text-button" onClick={()=>setHistory(r.entry!)}>Payout history</button>}{r.owing > 0 && (
+                            {<button className="text-button" onClick={()=>receiptHistory(r)}>{tab==='Receivables'?'Payment history':'Payout history'}</button>}{r.owing > 0 && (
                               <button
                                 className="button secondary small"
                                 onClick={() =>

@@ -1,13 +1,14 @@
-import type {FinanceState,PublicTenant,Tenant,LedgerEntry,LedgerPayment} from './model';
+import type {FinanceState,PublicTenant,Tenant,LedgerEntry,LedgerPayment,Sale} from './model';
 export const FINANCE_KINDS={agency:'Agency / POS transaction','expense-agency':'Agency expense','expense-business':'Business expense',receivable:'Money someone owes us',payable:'Money we owe',contribution:'Daily contribution','monthly-contribution':'Monthly contribution',transfer:'Move money between accounts','other-income':'Other income','capital-in':'Owner money in','capital-out':'Owner money out'} as const;
 export function emptyFinance():FinanceState{return {accounts:[['cash','Cash','cash'],['bank','Bank / POS','bank'],['access','Access CLOSA','bank'],['firstmonie','First Monie','bank'],['moniepoint','Moniepoint','bank'],['uba','UBA Monie','bank'],['opay','OPay','bank']].map(([id,name,kind])=>({id,name,kind:kind as 'cash'|'bank',openingDate:'0001-01-01',openingBalance:0,configured:false,version:0})),entries:[],reconciliations:[]}}
 export function financeOf(t:Pick<Tenant,'finance'>|Pick<PublicTenant,'finance'>){return t.finance||emptyFinance()}
 export const payoutAmount=(p:LedgerPayment)=>p.amount+(p.adjustments||[]).reduce((n,a)=>n+a.amount,0);
+export const salePaymentEvents=(sale:Sale)=>sale.payments.flatMap(p=>[{...p,amount:p.originalAmount??p.amount},...(p.adjustments||[]).map(a=>({...a,method:p.method,accountId:p.accountId}))]);
 export const paymentEvents=(e:LedgerEntry)=>e.payments.flatMap(p=>[{...p,description:'Original payment'},...(p.adjustments||[]).map(a=>({...a,accountId:p.accountId,description:a.action==='reverse'?'Payment reversal':'Payment correction'}))]);
 export const entryBalance=(e:LedgerEntry)=>e.voided?0:e.amount-e.payments.reduce((n,p)=>n+payoutAmount(p),0);
 export type Movement={id:string;date:string;accountId:string;amount:number;description:string;group:string};
 export function movements(t:Pick<PublicTenant,'sales'|'finance'>):Movement[]{const out:Movement[]=[];const put=(id:string,date:string,accountId:string,amount:number,description:string,group:string)=>{if(amount)out.push({id,date,accountId,amount,description,group})};
- for(const sale of t.sales){if(sale.voided)continue;for(const p of sale.payments)put(p.id,p.date,p.accountId||(p.method==='cash'?'cash':'bank'),p.amount,`${sale.customer||'Walk-in'} · ${sale.lines.map(l=>l.name).join(', ')}`,sale.method==='credit'?'Receivables collected':'Business sales')}
+ for(const sale of t.sales){if(sale.voided)continue;for(const p of salePaymentEvents(sale))put(p.id,p.date,p.accountId||(p.method==='cash'?'cash':'bank'),p.amount,`${sale.customer||'Walk-in'} · ${sale.lines.map(l=>l.name).join(', ')}`,sale.method==='credit'?'Receivables collected':'Business sales')}
  for(const e of financeOf(t).entries){if(e.voided)continue;const label=e.description||FINANCE_KINDS[e.kind];const args=[e.id,e.date,e.accountId] as const;
  if(!e.carryForward)switch(e.kind){case 'agency':{const principal=e.direction==='deposit'?e.amount:-e.amount;put(...args,principal+e.officeCharge,label+' · cash','Agency principal & fees');put(e.id+'wallet',e.date,e.otherAccountId!,-principal-e.bankCharge-e.stampDuty,label+' · wallet','Agency principal & charges');break}
  case 'expense-agency':case 'expense-business':case 'capital-out':put(...args,-e.amount,label,FINANCE_KINDS[e.kind]);break;
