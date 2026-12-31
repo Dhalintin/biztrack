@@ -1,0 +1,4 @@
+import {z} from 'zod';
+const cents=z.number().int().min(0).max(100000000000);
+const day=z.string().regex(/^\d{4}-\d{2}-\d{2}$/).refine(d=>!isNaN(Date.parse(d))&&new Date(d).toISOString().startsWith(d),'Invalid date');
+export const agencyBatchInput=z.object({entries:z.array(z.object({id:z.string().uuid(),kind:z.literal('agency'),date:day,description:z.string().trim().min(2).max(300),party:z.string().trim().max(200).default(''),amount:cents.refine(v=>v>0,'Enter an amount greater than zero'),accountId:z.string(),otherAccountId:z.string(),direction:z.enum(['deposit','withdrawal']),officeCharge:cents.default(0),bankCharge:cents.default(0),stampDuty:cents.default(0),cashMovement:z.boolean().default(false)})).min(1).max(100)}).refine(d=>new Set(d.entries.map(e=>e.id)).size===d.entries.length,'Each row needs a unique reference');

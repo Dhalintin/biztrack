@@ -9,7 +9,7 @@ export type Audit = {id:string; at:string; actor:string; action:string; detail:s
 export type Tenant = { id:string; name:string; slug:string; currency:string; timezone:string; plan:string; active:boolean; createdAt:string; items:Item[]; sales:Sale[]; users:Member[]; audit:Audit[]; closedDays:string[]; processed:string[]; finance?:FinanceState; workbook?:StoredWorkbook; demoData?:{id:string;seededAt:string;sourceDigest:string} };
 export type Session = {tenantId:string; userId:string; name:string; role:Role; expires:number};
 export type PublicTenant = Omit<Tenant,'users'|'processed'|'workbook'> & {users:Omit<Member,'passwordHash'>[];workbookInfo?:WorkbookInfo};
-export type Operation = {id:string; type:'sale.create'|'sale.void'|'sale.edit'|'payment.create'|'item.save'|'day.close'|'settings.save'|'user.save'|'user.update'|'finance.entry'|'finance.payment'|'finance.void'|'finance.account'|'finance.opening'|'finance.reconcile'; payload:Record<string,unknown>};
+export type Operation = {id:string; type:'sale.create'|'sale.void'|'sale.edit'|'payment.create'|'item.save'|'day.close'|'settings.save'|'user.save'|'user.update'|'finance.batch'|'finance.entry'|'finance.payment'|'finance.void'|'finance.account'|'finance.opening'|'finance.reconcile'; payload:Record<string,unknown>};
 export const today = () => new Intl.DateTimeFormat('en-CA',{timeZone:'Africa/Lagos',year:'numeric',month:'2-digit',day:'2-digit'}).format(new Date());
 export const money = (value:number, currency='NGN') => new Intl.NumberFormat('en-NG',{style:'currency',currency,minimumFractionDigits:2,maximumFractionDigits:2}).format(value/100);
 export const balance = (s:Sale) => s.voided ? 0 : s.total-s.payments.reduce((n,p)=>n+p.amount,0);

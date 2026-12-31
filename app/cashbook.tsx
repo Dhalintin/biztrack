@@ -1,6 +1,7 @@
 "use client";
 import { useState, FormEvent } from "react";
 import PayoutHistory from './payout-history';
+import AgencyBatch from './agency-batch';
 import WorkbookPanel from "./workbook-panel";
 import { cashbookWorkbook } from "@/lib/cashbook-export";
 import RevenueBC from "./revenue-bc";
@@ -68,6 +69,7 @@ export default function CashBook({
   ) => Promise<void>;
   onSalePayment: (s: Sale) => void;
 }) {
+  const [batch,setBatch]=useState(false);
   const [history,setHistory]=useState<LedgerEntry|null>(null);
   function receiptHistory(r:{entry?:LedgerEntry;sale?:Sale}){if(r.entry)setHistory(r.entry);else if(r.sale){const v=r.sale;setHistory({id:v.id,kind:'receivable',date:v.date,createdAt:v.createdAt,description:'Credit sale',party:v.customer,amount:v.total,accountId:'cash',officeCharge:0,bankCharge:0,stampDuty:0,cashMovement:false,payments:v.payments.map(p=>({...p,amount:p.originalAmount??p.amount,accountId:p.accountId||(p.method==='cash'?'cash':'bank')})),version:v.version,voided:v.voided,staff:v.staff})}}
   const [tab, setTab] = useState("Cash book"),
@@ -681,7 +683,7 @@ export default function CashBook({
             <button
               className="button primary"
               onClick={() =>
-                setDialog({
+                tab==="Agency / POS"?setBatch(true):setDialog({
                   kind: "entry",
                   defaultKind:
                     tab === "Agency / POS"
@@ -699,7 +701,7 @@ export default function CashBook({
               }
             >
               <Plus size={17} />
-              New entry
+              {tab==="Agency / POS"?"Add transactions":"New entry"}
             </button>
           </div>
           <div className="table-toolbar">
@@ -948,6 +950,7 @@ export default function CashBook({
           )}
         </div>
       )}
+      {batch&&<AgencyBatch tenant={tenant} date={date} onClose={()=>setBatch(false)} onSave={onSave}/>}
       {history&&<PayoutHistory entry={history} tenant={tenant} pendingCount={pendingCount} onClose={()=>setHistory(null)} onRefresh={onRefresh}/>}
       {dialog && (
         <FinanceForm
